@@ -1,0 +1,51 @@
+import numpy as np
+import time
+
+def kmeans_serial(data_path, k, initial_centroids, max_iter=100, tol=1e-6):
+    data = np.loadtxt(data_path, delimiter=",")
+    centroids = initial_centroids.copy()
+    
+    start_time = time.time()
+    for iter_num in range(max_iter):
+        # 计算距离并分配簇
+        distances = np.linalg.norm(data[:, np.newaxis] - centroids, axis=2)
+        labels = np.argmin(distances, axis=1)
+        
+        # 更新质心
+        new_centroids = np.zeros_like(centroids)
+        for i in range(k):
+            cluster_points = data[labels == i]
+            if len(cluster_points) > 0:
+                new_centroids[i] = np.mean(cluster_points, axis=0)
+            else:
+                new_centroids[i] = centroids[i]
+        
+        # 判断收敛
+        max_diff = np.max(np.linalg.norm(new_centroids - centroids, axis=1))
+        centroids = new_centroids
+        if max_diff < tol:
+            break
+    
+    run_time = time.time() - start_time
+    return centroids, labels, iter_num + 1, run_time
+
+if __name__ == "__main__":
+    # 与并行版本完全一致的初始质心
+    initial_centroids = np.array([
+        [1.0, 1.0],
+        [5.0, 5.0],
+        [-2.0, 8.0]
+    ])
+    k = 3
+    
+    centroids, labels, iters, runtime = kmeans_serial(
+        "dataset.txt", k, initial_centroids
+    )
+    
+    print(f"迭代次数: {iters}")
+    print(f"运行时间: {runtime:.4f} 秒")
+    print("最终质心:")
+    print(centroids)
+    
+    np.savetxt("serial_centroids.txt", centroids, delimiter=",", fmt="%.6f")
+    np.savetxt("serial_labels.txt", labels, fmt="%d")
